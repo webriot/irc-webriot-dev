@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover runs the page under the notch
+         (the layout pads with env(safe-area-inset-*)), and resizes-content makes Android shrink the
+         page above the on-screen keyboard instead of covering the composer. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- What lets browsers install Ember as an app. The script below matches the theme color to the
+         page's appearance at once. mobile-web-app-capable is there beside Apple's, since Chrome warns
+         on every page that has only Apple's. -->
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/webmanifest.json" />
+    <!-- Tells Ember's desktop app that the page draws its windows' title bar itself, where a Mac window
+         leaves it to the page (src/components/title-bar.tsx), as the app draws it on pages that don't. -->
+    <meta name="desktop-title-bar" content="page" />
+    <!-- Ember's icon: the SVG draws it light or dark as the system is, in browsers that follow that, and
+         the PNG is for those that can't read an SVG icon. -->
+    <link rel="icon" type="image/png" sizes="48x48" href="/logos/app-icon-48.png" />
+    <link rel="icon" type="image/svg+xml" href="/logos/app-icon.svg" />
+    <link rel="apple-touch-icon" href="/logos/apple-touch-icon.png" />
+    <!-- Lato's regular, bold and black Latin letters, which every page of the app shows (src/index.css),
+         fetched with the page rather than once the app first draws its text, which would show in another
+         font until they came. -->
+    <link rel="preload" href="/src/fonts/lato/lato-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/lato/lato-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/lato/lato-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Ember</title>
+    <script>
+      // Apply the saved appearance before first paint, and the theme this browser last showed, until the
+      // page knows whose to show, and color the browser around the page to match. src/lib/appearance.ts
+      // and src/lib/theme.ts do the same for each change from then on.
+      (function () {
+        var saved, theme;
+        try { saved = localStorage.getItem("ember:appearance"); } catch (e) {}
+        try { theme = JSON.parse(localStorage.getItem("ember:theme")); } catch (e) {}
+        var mode = saved === "light" || saved === "dark" ? saved : "system";
+        var dark = mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        var html = document.documentElement;
+        html.classList.toggle("dark", dark);
+        html.setAttribute("data-appearance", mode);
+        html.style.colorScheme = dark ? "dark" : "light";
+        // THEME_NAMES, but Basic, which has none.
+        var themes = ["ember", "lagoon", "lilac", "moss", "aurora", "graphite", "deep-sea", "dusk", "neon", "sand"];
+        var colors = ["#ffffff", "#171717"];
+        if (theme && themes.indexOf(theme.theme) >= 0 && Array.isArray(theme.colors) && theme.colors.length === 2) {
+          html.setAttribute("data-theme", theme.theme);
+          colors = theme.colors;
+        }
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) { meta.content = dark ? colors[1] : colors[0]; });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

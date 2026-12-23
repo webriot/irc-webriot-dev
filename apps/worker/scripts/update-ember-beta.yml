@@ -1,0 +1,53 @@
+name: Update Ember to its newest beta
+
+# Brings this copy of Ember up to Ember's newest beta, from github.com/NYLLON-SOFTWARE/ember,
+# whenever it's run from the Actions tab: it opens a pull request with the beta, and merging that deploys
+# it (docs/self-hosting.md#betas). Its updater comes directly from Ember's main branch. The updater
+# selects the newest verified release or beta for the copy.
+on:
+  workflow_dispatch:
+
+# To push the update's branch and open its pull request, or the issue, and close those it replaces.
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+# Update Ember's group, since the two push the same branches, so they never run at once.
+concurrency:
+  group: update-ember
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # Ember's own repository is where the betas come from, so it has nothing to update.
+    if: github.repository != 'NYLLON-SOFTWARE/ember' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Pinned to commits, not tags, because this job can push to the repository: a moved tag can't
+      # change what runs. These are the commits the tags beside them pointed at.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # All of it: the copy's first commit and its updates' say which of Ember's it has.
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Fetch Ember's newest update script
+        run: |
+          ember=https://github.com/NYLLON-SOFTWARE/ember.git
+          checkout="$RUNNER_TEMP/ember"
+          git init --quiet "$checkout"
+          git -C "$checkout" remote add origin "$ember"
+          git -C "$checkout" fetch --quiet --no-tags --depth=1 origin refs/heads/main
+          git -C "$checkout" sparse-checkout set apps/worker/scripts
+          git -C "$checkout" checkout --quiet --detach FETCH_HEAD
+      - name: Update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: node "$RUNNER_TEMP/ember/apps/worker/scripts/update-ember.ts" --publish --beta
